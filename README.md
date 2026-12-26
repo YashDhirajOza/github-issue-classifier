@@ -1,3 +1,5 @@
+# GitHub issue priority classifier in Python
+
 <p align="center"><img src="docs/banner.svg" alt="Issue triage: find the fire with machine learning" width="100%"></p>
 
 It is Monday. There are 400 new issues. One says the database is losing data. The other 399 do not.
@@ -68,4 +70,4 @@ Download [GitHub Issues from Kaggle](https://www.kaggle.com/datasets/davidshinn/
 
 The full training log is in [`result.txt`](result.txt).
 
-Apache 2.0 licensed. Made by [Yash Oza](https://github.com/YashDhirajOza).
+Apache 2.0 licensed. Made by [Yash Oza](https://yash-oza.vercel.app). [More projects](https://yash-oza.vercel.app/projects/).
