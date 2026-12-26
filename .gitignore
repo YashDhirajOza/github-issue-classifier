@@ -20,3 +20,11 @@ rad.json
 *.flf
 #Test results file
 TestResults.xml
+.vercel
+
+# Data and build output
+github_issues_sample.csv
+github_issues.csv
+large_github_issue_classifier.pkl
+__pycache__/
+.vercel/

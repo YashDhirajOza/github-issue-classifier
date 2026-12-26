@@ -7,7 +7,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression, SGDClassifier
 from sklearn.naive_bayes import MultinomialNB
-from sklearn.metrics import classification_report, confusion_matrix, accuracy_score
+from sklearn.metrics import classification_report, confusion_matrix, accuracy_score, f1_score, recall_score
 from sklearn.preprocessing import LabelEncoder
 import re
 import string
@@ -333,10 +333,14 @@ class LargeDatasetGitHubIssueClassifier:
         print(f"📊 TF-IDF feature matrix shape: {X_train_tfidf.shape}")
         
         # For large datasets, use models that handle sparse matrices well
+        # HIGH is only 7% of the rows, so every model that can weight the classes does.
         models_to_train = {
-            'Logistic Regression': LogisticRegression(random_state=42, max_iter=1000, C=1.0),
-            'SGD Classifier': SGDClassifier(random_state=42, loss='log_loss', max_iter=1000),
-            'Random Forest': RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1),
+            'Logistic Regression': LogisticRegression(random_state=42, max_iter=1000, C=1.0,
+                                                      class_weight='balanced'),
+            'SGD Classifier': SGDClassifier(random_state=42, loss='log_loss', max_iter=1000,
+                                            class_weight='balanced'),
+            'Random Forest': RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1,
+                                                    class_weight='balanced_subsample'),
             'Gradient Boosting': GradientBoostingClassifier(n_estimators=100, random_state=42),
             'Naive Bayes': MultinomialNB(alpha=0.1)
         }
@@ -367,18 +371,24 @@ class LargeDatasetGitHubIssueClassifier:
                 
                 # Evaluate
                 accuracy = accuracy_score(y_test, y_pred)
+                macro_f1 = f1_score(y_test, y_pred, average='macro')
+                high_index = list(self.label_encoder.classes_).index('HIGH')
+                high_recall = recall_score(y_test, y_pred, labels=[high_index], average='macro')
                 training_time = time.time() - start_time
                 
                 results[name] = {
                     'model': model,
                     'accuracy': accuracy,
+                    'macro_f1': macro_f1,
+                    'high_recall': high_recall,
                     'training_time': training_time,
                     'predictions': y_pred
                 }
                 
                 self.models[name] = model
                 
-                print(f"    Accuracy: {accuracy:.3f} (trained in {training_time:.1f}s)")
+                print(f"    Accuracy: {accuracy:.3f}  macro F1: {macro_f1:.3f}  "
+                      f"HIGH recall: {high_recall:.3f} (trained in {training_time:.1f}s)")
                 
             except Exception as e:
                 print(f"    ❌ Error training {name}: {e}")
@@ -388,12 +398,14 @@ class LargeDatasetGitHubIssueClassifier:
             print("❌ No models were successfully trained")
             return False
         
-        # Find best model
-        best_model_name = max(results.keys(), key=lambda k: results[k]['accuracy'])
+        # Pick on macro F1, not accuracy: accuracy rewards a model that ignores HIGH.
+        best_model_name = max(results.keys(), key=lambda k: results[k]['macro_f1'])
         self.best_model = results[best_model_name]['model']
         self.best_model_name = best_model_name
+        best = results[best_model_name]
         
-        print(f"\n🏆 Best Model: {best_model_name} (Accuracy: {results[best_model_name]['accuracy']:.3f})")
+        print(f"\n🏆 Best Model: {best_model_name} (macro F1: {best['macro_f1']:.3f}, "
+              f"accuracy: {best['accuracy']:.3f}, HIGH recall: {best['high_recall']:.3f})")
         
         # Detailed evaluation
         print(f"\n📊 Detailed Evaluation - {best_model_name}:")
@@ -413,7 +425,8 @@ class LargeDatasetGitHubIssueClassifier:
         plt.ylabel('True Label')
         plt.xlabel('Predicted Label')
         plt.tight_layout()
-        plt.show()
+        plt.savefig('docs/confusion-matrix.png', dpi=120)
+        plt.close()
         
         return True
     
@@ -433,14 +446,13 @@ class LargeDatasetGitHubIssueClassifier:
         # Create features
         text_features = self.vectorizer.transform([combined_text])
         
-        if self.best_model_name in ['Naive Bayes', 'SGD Classifier', 'Logistic Regression']:
-            features = text_features
+        # The saved model may have been trained on the text features alone.
+        expected = getattr(self.best_model, 'n_features_in_', text_features.shape[1])
+        if expected == text_features.shape[1] + 3:
+            numeric_features = np.array([[len(title), len(body), len(combined_text.split())]])
+            features = np.hstack([text_features.toarray(), numeric_features])
         else:
-            try:
-                numeric_features = np.array([[len(title), len(body), len(combined_text.split())]])
-                features = np.hstack([text_features.toarray(), numeric_features])
-            except:
-                features = text_features
+            features = text_features
         
         # Predict
         prediction = self.best_model.predict(features)[0]

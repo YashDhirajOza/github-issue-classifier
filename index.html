@@ -570,11 +570,24 @@
             loading.style.display = 'block';
             
             try {
-                // Simulate API delay
-                await new Promise(resolve => setTimeout(resolve, 1500));
-                
-                // Get prediction
-                const prediction = classifier.predict(title, body);
+                // Ask the trained model on the server; keyword rules only if it is unreachable.
+                let prediction;
+                try {
+                    const response = await fetch('/api/predict', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ title, body })
+                    });
+                    if (!response.ok) {
+                        throw new Error(`Server said ${response.status}`);
+                    }
+                    prediction = await response.json();
+                    prediction.source = `${prediction.model} (trained model)`;
+                } catch (serverError) {
+                    console.warn('Falling back to keyword rules:', serverError);
+                    prediction = classifier.predict(title, body);
+                    prediction.source = 'keyword rules (model unreachable)';
+                }
                 
                 // Display results
                 displayResults(prediction);
@@ -624,6 +637,7 @@
                     </div>
                     
                     <h3 style="margin-bottom: 15px; color: #2c3e50;">📊 Confidence Scores</h3>
+                    <p style="margin-bottom: 10px; color: #7f8c8d; font-size: 0.9rem;">Answer from ${prediction.source || 'keyword rules'}</p>
                     ${probabilityBars}
                     
                     <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #3498db;">

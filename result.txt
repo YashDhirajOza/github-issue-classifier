@@ -1,42 +1,38 @@
-
-📊 Priority Distribution in Sample:
-  LOW: 58,498 (58.5%)
-  MEDIUM: 34,712 (34.7%)
-  HIGH: 6,790 (6.8%)
+✅ Loaded sample dataset: github_issues_sample.csv
 🤖 Training models on sample dataset (100,000 rows)...
 🔤 Creating TF-IDF vectors...
 📊 TF-IDF feature matrix shape: (80000, 10000)
   Training Logistic Regression...
-    Accuracy: 0.821 (trained in 15.9s)
+    Accuracy: 0.805  macro F1: 0.773  HIGH recall: 0.806 (trained in 3.2s)
   Training SGD Classifier...
-    Accuracy: 0.753 (trained in 0.8s)
+    Accuracy: 0.779  macro F1: 0.737  HIGH recall: 0.652 (trained in 0.4s)
   Training Random Forest...
     Note: Using sparse matrix for Random Forest due to size
-    Accuracy: 0.846 (trained in 56.9s)
+    Accuracy: 0.842  macro F1: 0.806  HIGH recall: 0.626 (trained in 27.5s)
   Training Gradient Boosting...
     Note: Using sparse matrix for Gradient Boosting due to size
-    Accuracy: 0.828 (trained in 381.6s)
+    Accuracy: 0.826  macro F1: 0.809  HIGH recall: 0.728 (trained in 145.9s)
   Training Naive Bayes...
-    Accuracy: 0.760 (trained in 0.0s)
+    Accuracy: 0.760  macro F1: 0.680  HIGH recall: 0.413 (trained in 0.0s)
 
-🏆 Best Model: Random Forest (Accuracy: 0.846)
+🏆 Best Model: Gradient Boosting (macro F1: 0.809, accuracy: 0.826, HIGH recall: 0.728)
 
-📊 Detailed Evaluation - Random Forest:
+📊 Detailed Evaluation - Gradient Boosting:
 
 Classification Report:
               precision    recall  f1-score   support
 
-        HIGH       1.00      0.55      0.71      1358
-         LOW       0.83      0.97      0.90     11700
-      MEDIUM       0.86      0.70      0.77      6942
+        HIGH       1.00      0.73      0.84      1358
+         LOW       0.79      0.98      0.87     11700
+      MEDIUM       0.92      0.58      0.71      6942
 
-    accuracy                           0.85     20000
-   macro avg       0.90      0.74      0.79     20000
-weighted avg       0.85      0.85      0.84     20000
+    accuracy                           0.83     20000
+   macro avg       0.90      0.76      0.81     20000
+weighted avg       0.85      0.83      0.82     20000
 
-✅ Model saved as large_github_issue_classifier.pkl
+✅ Model saved as github_issue_classifier.pkl
 
-======================================================================
-🎉 Pipeline completed successfully!
-✅ Best model: Random Forest
-✅ Model saved for future use
+Priority distribution in the 100,000 row sample:
+  LOW: 58,498 (58.5%)
+  MEDIUM: 34,712 (34.7%)
+  HIGH: 6,790 (6.8%)

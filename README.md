@@ -4,7 +4,9 @@
 
 It is Monday. There are 400 new issues. One says the database is losing data. The other 399 do not.
 
-This project trains a model to read GitHub issues and sort them into **HIGH**, **MEDIUM** and **LOW** priority. (Yes, the repo name has a typo. It has been filed as LOW.)
+This project trains a model to read GitHub issues and sort them into **HIGH**, **MEDIUM** and **LOW** priority.
+
+**[Try it in the browser](https://github-issue-classifier-seven.vercel.app)** — the page sends your text to the trained model, not to a keyword rule.
 
 ## Try the trained model
 
@@ -26,25 +28,38 @@ clf.predict_priority("App crashes on startup with data loss",
 
 | Issue | Prediction | Confidence |
 |---|---|---:|
-| App crashes on startup with data loss | **HIGH** | 97% |
-| Typo in docs | **LOW** | 91% |
-| Add dark mode | **LOW** | 92% |
+| App crashes on startup with data loss | **HIGH** | 100% |
+| Improve query performance on the dashboard | **MEDIUM** | 62% |
+| Typo in docs | **LOW** | 79% |
+| Add dark mode | **LOW** | 76% |
+| Memory leak in worker after 2 hours | **LOW** | 79% |
+
+That last row is a miss, and it is left in on purpose: "memory leak" should be HIGH.
 
 ## Five models enter
 
-All trained on 80,000 issues and tested on 20,000 they had not seen:
+All trained on 80,000 issues and tested on 20,000 they had not seen. HIGH is only 6.8% of the
+rows, so accuracy alone rewards a model that quietly ignores it. The three models that can
+weight their classes now do, and the winner is chosen on macro F1:
 
-| Model | Accuracy | Training time |
-|---|---:|---:|
-| **Random Forest** | **84.6%** | 57 s |
-| Gradient Boosting | 82.8% | 382 s |
-| Logistic Regression | 82.1% | 16 s |
-| Naive Bayes | 76.0% | under 1 s |
-| SGD | 75.3% | 1 s |
+| Model | Macro F1 | Accuracy | HIGH recall | Training time |
+|---|---:|---:|---:|---:|
+| **Gradient Boosting** | **0.809** | 82.6% | **73%** | 146 s |
+| Random Forest | 0.806 | 84.2% | 63% | 28 s |
+| Logistic Regression | 0.773 | 80.5% | **81%** | 3 s |
+| SGD | 0.737 | 77.9% | 65% | under 1 s |
+| Naive Bayes | 0.680 | 76.0% | 41% | under 1 s |
 
-Logistic Regression deserves a special mention: nearly as good, in a quarter of the time.
+![Confusion matrix of the winning model](docs/confusion-matrix.png)
 
-**Where the winner struggles:** when it says HIGH it is almost always right, but it finds only 55% of the HIGH issues. For real triage that is the number to improve first.
+**What changed:** the old pick was Random Forest on accuracy alone, and it found only **55%** of
+the HIGH issues. Balanced class weights and a macro F1 pick raise that to **73%**, at the cost of
+two points of accuracy. If catching every fire matters more than anything, take Logistic
+Regression: **81%** of the HIGH issues, trained in three seconds.
+
+**Where the winner still struggles:** when it says HIGH it is right almost every time, but it
+finds 58% of the MEDIUM issues and calls the rest LOW. MEDIUM is the vaguest class, and the
+keyword labels below are vaguest there too.
 
 ## One honest footnote
 
@@ -64,10 +79,16 @@ Download [GitHub Issues from Kaggle](https://www.kaggle.com/datasets/davidshinn/
 | Script | Does |
 |---|---|
 | `eda.py` | Explores the data |
-| `big_train.py` | Reads the full file in chunks, trains and compares the models |
+| `big_train.py` | Reads the full file in chunks, trains and compares the models, and saves the winner |
 | `train.py` | The same on a small sample |
 | `big_test.py` | Tests a saved model, also interactively |
 
 The full training log is in [`result.txt`](result.txt).
+
+## The demo page
+
+`index.html` posts to `api/predict.py`, a small serverless function that loads
+`github_issue_classifier.pkl` and runs the same preprocessing the training used. If the function
+cannot be reached, the page falls back to its keyword rules and says so.
 
 Apache 2.0 licensed. Made by [Yash Oza](https://yash-oza.vercel.app). [More projects](https://yash-oza.vercel.app/projects/).

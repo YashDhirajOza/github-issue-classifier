@@ -103,7 +103,9 @@ class GitHubIssueClassifier:
         
         # Remove stopwords and stem
         words = text.split()
-        words = [self.stemmer.stem(word) for word in words if word not in self.stop_words and len(word) > 2]
+        # No stemming: big_train.py does not stem either, and the two must match
+        # or a model trained by one cannot read features made by the other.
+        words = [word for word in words if word not in self.stop_words and len(word) > 2]
         
         return ' '.join(words)
     
@@ -320,12 +322,13 @@ class GitHubIssueClassifier:
         
         # Create features
         text_features = self.vectorizer.transform([combined_text])
-        numeric_features = np.array([[len(title), len(body), len(combined_text.split())]])
-        
-        if self.best_model_name == 'Naive Bayes':
-            features = text_features
-        else:
+        # The saved model may have been trained on the text features alone.
+        expected = getattr(self.best_model, 'n_features_in_', text_features.shape[1])
+        if expected == text_features.shape[1] + 3:
+            numeric_features = np.array([[len(title), len(body), len(combined_text.split())]])
             features = np.hstack([text_features.toarray(), numeric_features])
+        else:
+            features = text_features
         
         # Predict
         prediction = self.best_model.predict(features)[0]
