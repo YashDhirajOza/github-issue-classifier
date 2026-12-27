@@ -1,6 +1,6 @@
 # GitHub issue priority classifier in Python
 
-<p align="center"><img src="docs/banner.svg" alt="Issue triage: find the fire with machine learning" width="100%"></p>
+<p align="center"><img src="docs/demo.webp" alt="An outage issue typed in, and the model returning HIGH priority with a confidence for each class" width="100%"></p>
 
 It is Monday. There are 400 new issues. One says the database is losing data. The other 399 do not.
 
